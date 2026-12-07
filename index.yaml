@@ -3,6 +3,15 @@ entries:
   menshen:
   - apiVersion: v2
     appVersion: latest
+    created: "2026-12-07T15:52:36.761390694Z"
+    digest: d45c8c79833ba17881fb619930b95c98b65958bf29bd50f960ca029942049dc8
+    name: menshen
+    type: application
+    urls:
+    - https://suitenumerique.github.io/menshen/menshen-0.2.0.tgz
+    version: 0.2.0
+  - apiVersion: v2
+    appVersion: latest
     created: "2026-07-03T08:18:47.242395591Z"
     digest: 779664fcf823b50a880ac619565009ed4236db5bda07b3f52b94a208ec7f47e3
     name: menshen
@@ -19,4 +28,4 @@ entries:
     urls:
     - https://suitenumerique.github.io/menshen/menshen-0.1.0.tgz
     version: 0.1.0
-generated: "2026-07-03T08:18:47.241500035Z"
+generated: "2026-12-07T15:52:36.760470782Z"
