@@ -95,9 +95,15 @@ create-env-local-files: $(LOCAL_ENV)
 create-env-local-files: ## create env.local files in env.d/development
 .PHONY: create-env-local-files
 
+create-docker-network: ## create the docker network shared by La Suite projects
+	@docker network inspect lasuite-network > /dev/null 2>&1 || \
+		docker network create lasuite-network
+.PHONY: create-docker-network
+
 pre-bootstrap: \
 	data/static \
-	create-env-local-files
+	create-env-local-files \
+	create-docker-network
 .PHONY: pre-bootstrap
 
 post-bootstrap: \

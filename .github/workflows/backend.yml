@@ -246,9 +246,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Create the shared docker network
-        run: docker network create lasuite-network || true
-
       - name: Run end-to-end tests using docker compose 
         run: |
           GITHUB_ENV= make bootstrap
