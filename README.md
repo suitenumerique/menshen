@@ -25,7 +25,9 @@ Run Menshen locally for development and testing.
 If you plan to work on the Helm chart, you should also be able to run a local
 Kubernetes cluster. This requires extra dependencies:
 
-- `mkcert`
+- [mkcert](https://github.com/FiloSottile/mkcert), required by
+  `make build-k8s-cluster` (Firefox also needs `certutil`, from the NSS tools,
+  to trust the local CA)
 - [`kubectl`](https://kubernetes.io/fr/docs/tasks/tools/install-kubectl/)
 - [Kind](https://kind.sigs.k8s.io/)
 - [Helm](https://helm.sh/docs/intro/install)
@@ -100,8 +102,10 @@ bootstrap a local Kubernetes cluster using the following command:
 make build-k8s-cluster
 ```
 
-This rule will run a script that creates CA for "127.0.0.1.nip.io" sub-domains
-and builds a local Kubernetes cluster using Kind.
+This rule will run a script that uses `mkcert` to create a local certificate
+authority (trusted by your system and browsers) and a certificate for
+"127.0.0.1.nip.io" sub-domains, then builds a local Kubernetes cluster using
+Kind.
 
 Once it's done (and your cluster is up), you can start working using Tilt:
 
