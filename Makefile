@@ -26,7 +26,7 @@
 BOLD  := \033[1m
 RESET := \033[0m
 GREEN := \033[1;32m
-SHELL := /bin/env bash
+SHELL := /usr/bin/env bash
 
 # -- Database
 
