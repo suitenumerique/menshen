@@ -57,6 +57,12 @@ k8s_resource(
     resource_deps=['menshen-backend-migrate']
 )
 
+# Development only: create the demo services and rules
+k8s_resource(
+    'menshen-backend-create-demo',
+    resource_deps=['menshen-backend-migrate']
+)
+
 k8s_resource(
     'dev-keycloak',
     links=[link('https://menshen-keycloak.127.0.0.1.nip.io', 'Keycloak')]

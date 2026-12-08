@@ -97,6 +97,30 @@ backend:
         /app/.venv/bin/python manage.py createsuperuser --no-input
     restartPolicy: Never
 
+  # Development only: create the demo services and rules (playground and La
+  # Suite), once the migrations are applied (see the Tiltfile). The `demo` app
+  # is not installed with the Production configuration: its function is called
+  # from a shell rather than with the `create_demo` command.
+  job:
+    name: create-demo
+    command:
+      - "/bin/sh"
+      - "-c"
+      - |
+        export PLAYGROUND_SOURCE_OIDC_RP_CLIENT_ID=playground-source
+        export PLAYGROUND_TARGET_OIDC_RP_CLIENT_ID=playground-target
+        export TOKEN_EXCHANGE_DEMO_SOURCE_CLIENT_ID=source
+        export TOKEN_EXCHANGE_DEMO_SOURCE_CLIENT_SECRET=source_secret
+        export TOKEN_EXCHANGE_DEMO_TARGET_CLIENT_ID=target
+        export TOKEN_EXCHANGE_DEMO_TARGET_CLIENT_SECRET=target_secret
+
+        /app/.venv/bin/python manage.py shell -c "
+        import sys
+        from demo.management.commands.create_demo import create_demo
+        create_demo(sys.stdout)
+        "
+    restartPolicy: Never
+
   # Extra volume mounts to manage our local custom CA and avoid to set ssl_verify: false
   extraVolumeMounts:
     - name: certs
