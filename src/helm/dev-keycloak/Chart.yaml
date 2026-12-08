@@ -1,0 +1,6 @@
+apiVersion: v2
+name: dev-keycloak
+description: Keycloak for the local development cluster, importing the realm of the docker compose environment
+type: application
+version: 0.1.0
+appVersion: "26.6"

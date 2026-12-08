@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-realm
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "dev-keycloak.labels" . | nindent 4 }}
+data:
+  realm.json: |
+    {{- required "realm is required" .Values.realm | nindent 4 }}

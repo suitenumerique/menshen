@@ -14,6 +14,8 @@ monitoring = cfg.get('monitoring', False)
 
 # Reload configuration and apply it when the Helm Chart is changed
 watch_file('./src/helm/')
+# The Keycloak realm, shared with the docker compose environment
+watch_file('./docker/auth/realm.json')
 
 # =========================================================
 # Images build
@@ -56,8 +58,8 @@ k8s_resource(
 )
 
 k8s_resource(
-    'dev-backend-keycloak',
-    resource_deps=['dev-backend-keycloak-pg']
+    'dev-keycloak',
+    links=[link('https://menshen-keycloak.127.0.0.1.nip.io', 'Keycloak')]
 )
 
 k8s_resource(
@@ -65,7 +67,7 @@ k8s_resource(
     resource_deps=[
         'menshen-backend-migrate',
         'dev-backend-redis',
-        'dev-backend-keycloak',
+        'dev-keycloak',
         'dev-backend-postgres'
     ]
 )

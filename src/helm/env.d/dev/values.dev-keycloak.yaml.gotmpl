@@ -1,0 +1,10 @@
+hostname: menshen-keycloak.127.0.0.1.nip.io
+
+tls:
+  enabled: true
+  secretName: menshen-tls
+
+# The realm of the docker compose environment (users, Menshen and La Suite
+# clients), imported at every Keycloak start
+realm: |
+{{ readFile "../../../../docker/auth/realm.json" | indent 2 }}

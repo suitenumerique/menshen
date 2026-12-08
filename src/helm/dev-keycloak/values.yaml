@@ -1,0 +1,22 @@
+## Keycloak for the local (Tilt) development cluster only: the realm is imported
+## at every start, in an embedded database that is not persisted.
+
+image: quay.io/keycloak/keycloak:26.6
+
+## Public host, also reached by the cluster pods (CoreDNS rewrites nip.io hosts
+## to the ingress controller)
+hostname: keycloak.127.0.0.1.nip.io
+
+tls:
+  enabled: false
+  secretName: ""
+
+## Bootstrap administrator of the master realm
+admin:
+  username: admin
+  password: pass
+
+## Content of the realm file to import (JSON)
+realm: ""
+
+resources: {}

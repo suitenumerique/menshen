@@ -19,6 +19,11 @@ releases:
     version: 0.0.8
     values:
       - env.d/{{ .Environment.Name }}/values.dev-backend.yaml.gotmpl
+  - name: dev-keycloak
+    namespace: {{ .Namespace }}
+    chart: ./dev-keycloak
+    values:
+      - env.d/{{ .Environment.Name }}/values.dev-keycloak.yaml.gotmpl
 {{- if .Values.monitoring.enabled }}
   - name: dev-monitoring
     namespace: {{ .Namespace }}

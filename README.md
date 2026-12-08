@@ -122,6 +122,11 @@ If you update the helmfile, the service Docker image, backend sources or any
 Chart resource, Tilt will synchronize everything with your runnings pods and
 configurations.
 
+Keycloak (<https://menshen-keycloak.127.0.0.1.nip.io>, `admin` / `pass`) uses
+the same realm as the docker compose environment (`docker/auth/realm.json`). It
+is imported every time Keycloak starts: changes made in its admin console are
+lost when its pod restarts.
+
 To also deploy a local Prometheus and Grafana, use `make k8s-dev-monitoring`
 instead (see [Prometheus metrics](docs/metrics.md#testing-locally)).
 

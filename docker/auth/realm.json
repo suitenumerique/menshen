@@ -691,10 +691,12 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "ThisIsAnExampleKeyForDevPurposeOnly",
       "redirectUris": [
-        "http://localhost:8071/*"
+        "http://localhost:8071/*",
+        "https://menshen.127.0.0.1.nip.io/*"
       ],
       "webOrigins": [
-        "http://localhost:8071"
+        "http://localhost:8071",
+        "https://menshen.127.0.0.1.nip.io"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -711,7 +713,7 @@
         "user.info.response.signature.alg": "RS256",
         "oauth2.jwt.authorization.grant.enabled": "false",
         "frontchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "http://localhost:8071/*",
+        "post.logout.redirect.uris": "http://localhost:8071/*##https://menshen.127.0.0.1.nip.io/*",
         "oauth2.device.authorization.grant.enabled": "false",
         "use.jwks.url": "false",
         "backchannel.logout.revoke.offline.tokens": "false",
