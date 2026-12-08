@@ -57,6 +57,10 @@ MANAGE              = $(COMPOSE_RUN_APP_UV) python manage.py
 CLIENT_UV           = cd src/client && uv
 CLIENT_UV_RUN       = $(CLIENT_UV) run
 
+# -- Development scripts
+SCRIPTS_UV          = cd src/scripts && uv
+SCRIPTS_UV_RUN      = $(SCRIPTS_UV) run
+
 # -- Playground
 COMPOSE_EXEC_SOURCE_UV = $(COMPOSE_EXEC) playground-source uv run
 COMPOSE_EXEC_TARGET_UV = $(COMPOSE_EXEC) playground-target uv run
@@ -260,7 +264,8 @@ lint: ## run project linters
 lint: \
   lint-back \
   lint-client \
-  lint-playground
+  lint-playground \
+  lint-scripts
 .PHONY: lint
 
 lint-back: ## lint back-end python sources
@@ -284,6 +289,28 @@ lint-back-ty-check: ## lint back-end python sources with ty
 	@echo 'lint-back:ty-check started…'
 	@$(COMPOSE_RUN_APP_UV) ty check
 .PHONY: lint-back-ty-check
+
+lint-scripts: ## lint development scripts python sources
+lint-scripts: \
+  lint-scripts-ruff-format \
+  lint-scripts-ruff-check \
+  lint-scripts-ty-check
+.PHONY: lint-scripts
+
+lint-scripts-ruff-format: ## format development scripts python sources with ruff
+	@echo 'lint-scripts:ruff-format started…'
+	@$(SCRIPTS_UV_RUN) ruff format .
+.PHONY: lint-scripts-ruff-format
+
+lint-scripts-ruff-check: ## lint development scripts python sources with ruff
+	@echo 'lint-scripts:ruff-check started…'
+	@$(SCRIPTS_UV_RUN) ruff check . --fix
+.PHONY: lint-scripts-ruff-check
+
+lint-scripts-ty-check: ## lint development scripts python sources with ty
+	@echo 'lint-scripts:ty-check started…'
+	@$(SCRIPTS_UV_RUN) ty check
+.PHONY: lint-scripts-ty-check
 
 lint-client: ## lint client python sources
 lint-client: \
@@ -348,7 +375,8 @@ lint-playground-target-ruff-format: ## format playground-target python sources w
 test: ## run project tests
 test: \
   test-back \
-  test-client
+  test-client \
+  test-scripts
 .PHONY: test
 
 test-back: ## run back-end tests
@@ -358,6 +386,10 @@ test-back: ## run back-end tests
 test-back-parallel: ## run all back-end tests in parallel
 	bin/pytest -n auto
 .PHONY: test-back-parallel
+
+test-scripts: ## run development scripts tests
+	$(SCRIPTS_UV_RUN) pytest
+.PHONY: test-scripts
 
 test-client: ## run client tests 
 	$(CLIENT_UV_RUN) pytest
@@ -439,7 +471,7 @@ k8s-dev-monitoring: ## start developing locally using Tilt, with Prometheus and 
 .PHONY: k8s-dev-monitoring
 
 k8s-dev-seed-metrics: ## generate traffic on the local cluster to feed the monitoring dashboard
-	uv run --script --python 3.14 --with "httpx2>=2.0.0" bin/seed_metrics.py $(ARGS)
+	$(SCRIPTS_UV_RUN) python seed_metrics.py $(ARGS)
 .PHONY: k8s-dev-seed-metrics
 
 # -- Misc

@@ -1,0 +1,92 @@
+[project]
+name = "menshen-scripts"
+version = "0.0.0"
+description = "Development scripts for Menshen (not distributed)"
+requires-python = "~=3.14.0"
+dependencies = [
+    "httpx2>=2.0.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.1.1",
+    "ruff==0.17.3",
+    "ty==0.0.92",
+]
+
+[tool.uv]
+# Scripts, not a distributed package
+package = false
+
+[tool.ruff]
+line-length = 100
+lint.select = [
+    # pycodestyle
+    "E", "W",
+    # Pyflakes
+    "F",
+    # pyupgrade
+    "UP",
+    # flake8-bugbear
+    "B",
+    # flake8-simplify
+    "SIM",
+    # isort
+    "I",
+    # flake8-logging-format
+    "G",
+    # flake8-pie
+    "PIE",
+    # flake8-comprehensions
+    "C4",
+    # flake8-django
+    "DJ",
+    # flake8-bandit
+    "S",
+    # flake8-builtins
+    "A",
+    # flake8-datetimez
+    "DTZ",
+    # flake8-gettext
+    "INT",
+    # Pylint
+    "PL",
+    # flake8-fixme
+    "FIX",
+    # flake8-self
+    "SLF",
+    # flake8-return
+    "RET",
+    # pep8-naming (N)
+    "N",
+    # pydocstyle
+    "D",
+    # flake8-pytest-style (PT)
+    "PT",
+]
+lint.ignore = [
+    # undocumented-magic-method
+    "D105",
+    # incorrect-blank-line-before-class
+    "D203",
+    # missing-blank-line-after-summary
+    "D205",
+    # multi-line-summary-first-line
+    "D212",
+]
+lint.per-file-ignores = { "**/tests/*" = [
+    # flake8-bandit
+    "S",
+    # flake8-self
+    "SLF",
+    # magic-value-comparison
+    "PLR2004",
+  ], "__init__.py" = [
+    # Missing docstring in public package
+    "D104"
+]}
+
+[tool.pytest.ini_options]
+addopts = ["-v"]
+# Make the scripts importable from the tests
+pythonpath = ["."]

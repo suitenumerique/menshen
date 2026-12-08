@@ -213,12 +213,12 @@ lost with its pod. The counts are estimates (`increase()`), and miss the first
 token after a backend pod starts.
 
 To fill the dashboard, generate traffic with `make k8s-dev-seed-metrics` (or
-trigger the `seed-metrics` resource in Tilt). `bin/seed_metrics.py` uses the La Suite
-demo services, created by the `menshen-backend-create-demo` job, and their
-Keycloak clients (`docs` and `drive`), which come with the realm. It plays token
-exchange scenarios until it is stopped: exchanges, introspections and revocations, along with wrong
-credentials, unknown audiences or tokens, and bursts beyond the exchange
-throttle rate. Pass it options with `ARGS`, e.g.
+trigger the `seed-metrics` resource in Tilt). `src/scripts/seed_metrics.py` uses
+the La Suite demo services, created by the `menshen-backend-create-demo` job,
+and their Keycloak clients (`docs` and `drive`), which come with the realm. It
+plays token exchange scenarios until it is stopped: exchanges, introspections
+and revocations, along with wrong credentials, unknown audiences or tokens, and
+bursts beyond the exchange throttle rate. Pass it options with `ARGS`, e.g.
 `make k8s-dev-seed-metrics ARGS=--help`.
 
 The dashboard is versioned in `src/helm/env.d/dev/dashboards/menshen.json`. To
