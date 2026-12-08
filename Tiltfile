@@ -133,6 +133,16 @@ kubectl wait --for=condition=established --timeout=60s -f "$CRDS"
         labels=['monitoring']
     )
 
+    # Generate traffic to feed the dashboard, until the resource is disabled
+    local_resource(
+        'seed-metrics',
+        serve_cmd='make k8s-dev-seed-metrics',
+        trigger_mode=TRIGGER_MODE_MANUAL,
+        auto_init=False,
+        resource_deps=['menshen-backend', 'menshen-backend-create-demo', 'dev-keycloak'],
+        labels=['monitoring']
+    )
+
 # =========================================================
 # Custom UI
 # =========================================================

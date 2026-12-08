@@ -438,6 +438,10 @@ k8s-dev-monitoring: ## start developing locally using Tilt, with Prometheus and 
 	tilt up -- --monitoring
 .PHONY: k8s-dev-monitoring
 
+k8s-dev-seed-metrics: ## generate traffic on the local cluster to feed the monitoring dashboard
+	uv run --script --python 3.14 --with "httpx2>=2.0.0" bin/seed_metrics.py $(ARGS)
+.PHONY: k8s-dev-seed-metrics
+
 # -- Misc
 clean: ## restore repository state as it was freshly cloned
 	git clean -idx
