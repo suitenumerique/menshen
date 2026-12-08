@@ -130,6 +130,12 @@ lost when its pod restarts.
 To also deploy a local Prometheus and Grafana, use `make k8s-dev-monitoring`
 instead (see [Prometheus metrics](docs/metrics.md#testing-locally)).
 
+To stop working, quit Tilt then run `make k8s-stop`: it removes the Tilt
+resources and stops the cluster containers (`suite-control-plane` and
+`kind-registry`). The cluster is shared by the La Suite projects created with
+the same script: stopping it stops their pods too. Start it again with
+`make k8s-start`, then `make k8s-dev`.
+
 Happy coding!
 
 ### Playground: a demo for Menshen
