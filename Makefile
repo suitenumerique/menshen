@@ -428,6 +428,10 @@ k8s-dev: ## start developing locally using Tilt
 	tilt up
 .PHONY: k8s-dev
 
+k8s-dev-monitoring: ## start developing locally using Tilt, with Prometheus and Grafana
+	tilt up -- --monitoring
+.PHONY: k8s-dev-monitoring
+
 # -- Misc
 clean: ## restore repository state as it was freshly cloned
 	git clean -idx

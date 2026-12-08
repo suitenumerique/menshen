@@ -1,5 +1,17 @@
 load('ext://uibutton', 'cmd_button', 'bool_input', 'location')
 
+# =========================================================
+# Options
+# =========================================================
+
+# Deploy a local Prometheus and Grafana: tilt up -- --monitoring
+config.define_bool('monitoring', usage='deploy Prometheus and Grafana')
+# config.parse() takes over the command line: keep `tilt up <resource>` working
+config.define_string_list('resources', args=True)
+cfg = config.parse()
+config.set_enabled_resources(cfg.get('resources', []))
+monitoring = cfg.get('monitoring', False)
+
 # Reload configuration and apply it when the Helm Chart is changed
 watch_file('./src/helm/')
 
@@ -59,9 +71,59 @@ k8s_resource(
 )
 
 # Use Helmfile command to generate the Chart manifest
+helmfile_options = '--state-values-set monitoring.enabled=true' if monitoring else ''
 k8s_yaml(
-  local('cd ./src/helm && helmfile -n menshen -e dev template .')
+  local('cd ./src/helm && helmfile -n menshen -e dev %s template .' % helmfile_options)
 )
+
+# =========================================================
+# Monitoring
+# =========================================================
+
+if monitoring:
+    chart_version = read_yaml('./src/helm/env.d/dev/monitoring.yaml')['monitoring']['chartVersion']
+
+    # A resource rather than a local() call: it only runs once Tilt has accepted
+    # the Kubernetes context. The CRDs are too large for a client-side apply.
+    local_resource(
+        'monitoring-crds',
+        cmd='''
+set -eu
+CRDS="$(mktemp)"
+trap 'rm -f "$CRDS"' EXIT
+helm show crds kube-prometheus-stack \\
+    --repo https://prometheus-community.github.io/helm-charts \\
+    --version %s > "$CRDS"
+kubectl apply --server-side --force-conflicts -f "$CRDS"
+kubectl wait --for=condition=established --timeout=60s -f "$CRDS"
+''' % chart_version,
+        labels=['monitoring']
+    )
+
+    k8s_resource(
+        'dev-monitoring-operator',
+        resource_deps=['monitoring-crds'],
+        labels=['monitoring']
+    )
+
+    # Custom resources: left uncategorized, they would be applied before their CRDs
+    k8s_resource(
+        new_name='dev-monitoring-prometheus',
+        objects=[
+            'dev-monitoring-prometheus:prometheus',
+            'menshen-backend:servicemonitor',
+        ],
+        resource_deps=['dev-monitoring-operator'],
+        pod_readiness='ignore',
+        links=[link('https://menshen-prometheus.127.0.0.1.nip.io', 'Prometheus')],
+        labels=['monitoring']
+    )
+
+    k8s_resource(
+        'dev-monitoring-grafana',
+        links=[link('https://menshen-grafana.127.0.0.1.nip.io', 'Grafana')],
+        labels=['monitoring']
+    )
 
 # =========================================================
 # Custom UI

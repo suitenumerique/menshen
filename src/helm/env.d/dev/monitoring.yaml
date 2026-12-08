@@ -1,0 +1,5 @@
+# Local Prometheus and Grafana stack (see docs/metrics.md). Read by the helmfile
+# and by the Tiltfile, which also installs the CRDs of that chart version.
+monitoring:
+  enabled: false
+  chartVersion: 94.2.2

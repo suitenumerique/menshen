@@ -1,0 +1,12 @@
+backend:
+  metrics:
+    enabled: true
+  envVars:
+    PROMETHEUS_API_KEY:
+      secretKeyRef:
+        name: menshen-metrics
+        key: PROMETHEUS_API_KEY
+
+serviceMonitor:
+  enabled: true
+  interval: 5s

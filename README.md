@@ -118,6 +118,9 @@ If you update the helmfile, the service Docker image, backend sources or any
 Chart resource, Tilt will synchronize everything with your runnings pods and
 configurations.
 
+To also deploy a local Prometheus and Grafana, use `make k8s-dev-monitoring`
+instead (see [Prometheus metrics](docs/metrics.md#testing-locally)).
+
 Happy coding!
 
 ### Playground: a demo for Menshen

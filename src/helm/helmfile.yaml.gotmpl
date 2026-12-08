@@ -2,10 +2,15 @@ environments:
   dev:
     values:
       - version: 0.2.0
+      - env.d/dev/monitoring.yaml
 ---
 repositories:
 - name: dev-backends
   url: https://suitenumerique.github.io/helm-dev-backend
+{{- if .Values.monitoring.enabled }}
+- name: prometheus-community
+  url: https://prometheus-community.github.io/helm-charts
+{{- end }}
 ---
 releases:
   - name: dev-backend
@@ -14,9 +19,20 @@ releases:
     version: 0.0.8
     values:
       - env.d/{{ .Environment.Name }}/values.dev-backend.yaml.gotmpl
+{{- if .Values.monitoring.enabled }}
+  - name: dev-monitoring
+    namespace: {{ .Namespace }}
+    chart: prometheus-community/kube-prometheus-stack
+    version: {{ .Values.monitoring.chartVersion }}
+    values:
+      - env.d/{{ .Environment.Name }}/values.dev-monitoring.yaml.gotmpl
+{{- end }}
   - name: menshen
     version: {{ .Values.version }}
     namespace: {{ .Namespace }}
     chart: ./menshen
     values:
       - env.d/{{ .Environment.Name }}/values.menshen.yaml.gotmpl
+{{- if .Values.monitoring.enabled }}
+      - env.d/{{ .Environment.Name }}/values.menshen-monitoring.yaml.gotmpl
+{{- end }}

@@ -193,3 +193,27 @@ ingressMetrics:
 and nothing else. Its host has to be in `DJANGO_ALLOWED_HOSTS`. What is said
 above about [several replicas](#several-replicas-behind-one-address) applies:
 prefer the monitors whenever the Prometheus can reach the pods.
+
+## Testing locally
+
+```bash
+make k8s-dev-monitoring  # or "tilt up -- --monitoring"
+```
+
+This adds a Prometheus Operator, a Prometheus and a Grafana to the local
+cluster, and enables the metrics and the `ServiceMonitor` of the backend:
+
+- Prometheus: <https://menshen-prometheus.127.0.0.1.nip.io>
+- Grafana: <https://menshen-grafana.127.0.0.1.nip.io> (read-only without an
+  account, `admin` / `pass` to edit), opening on a Menshen dashboard.
+
+The "Token period" selector of the dashboard sets the period the tokens are
+counted over, up to a month. Prometheus has no persistent volume: the history is
+lost with its pod. The counts are estimates (`increase()`), and miss the first
+token after a backend pod starts.
+
+The dashboard is versioned in `src/helm/env.d/dev/dashboards/menshen.json`. To
+change it, edit it in Grafana, export its JSON and save it there.
+
+Remove the stack with `tilt down -- --monitoring`. The Prometheus Operator CRDs
+are left in the cluster.

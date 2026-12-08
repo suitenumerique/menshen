@@ -1,0 +1,148 @@
+fullnameOverride: dev-monitoring
+
+# Installed by Tilt, before the objects that need them
+crds:
+  enabled: false
+
+# Only Menshen is monitored: nothing from the cluster, no alerting
+alertmanager:
+  enabled: false
+defaultRules:
+  create: false
+kubernetesServiceMonitors:
+  enabled: false
+kubeApiServer:
+  enabled: false
+kubelet:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+coreDns:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeStateMetrics:
+  enabled: false
+nodeExporter:
+  enabled: false
+
+prometheusOperator:
+  fullnameOverride: dev-monitoring-operator
+  admissionWebhooks:
+    enabled: false
+  tls:
+    enabled: false
+  kubeletService:
+    enabled: false
+  kubeletEndpointsEnabled: false
+  serviceMonitor:
+    selfMonitor: false
+
+prometheus:
+  serviceMonitor:
+    selfMonitor: false
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - menshen-prometheus.127.0.0.1.nip.io
+    paths:
+      - /
+    pathType: Prefix
+    tls:
+      - secretName: menshen-tls
+        hosts:
+          - menshen-prometheus.127.0.0.1.nip.io
+  prometheusSpec:
+    externalUrl: https://menshen-prometheus.127.0.0.1.nip.io
+    replicas: 1
+    # The dashboard goes back to one month
+    retention: 31d
+    retentionSize: 1GB
+    scrapeInterval: 5s
+    evaluationInterval: 30s
+    # Select the monitors whatever their labels
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+
+grafana:
+  fullnameOverride: dev-monitoring-grafana
+  adminUser: admin
+  adminPassword: pass
+  defaultDashboardsEnabled: false
+  testFramework:
+    enabled: false
+  rbac:
+    create: false
+  serviceMonitor:
+    enabled: false
+  sidecar:
+    dashboards:
+      enabled: false
+    datasources:
+      enabled: false
+  grafana.ini:
+    server:
+      root_url: https://menshen-grafana.127.0.0.1.nip.io
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+    auth.anonymous:
+      enabled: true
+      org_role: Viewer
+    dashboards:
+      default_home_dashboard_path: /var/lib/grafana/dashboards/default/menshen.json
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    hosts:
+      - menshen-grafana.127.0.0.1.nip.io
+    tls:
+      - secretName: menshen-tls
+        hosts:
+          - menshen-grafana.127.0.0.1.nip.io
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Prometheus
+          uid: prometheus
+          type: prometheus
+          access: proxy
+          url: http://dev-monitoring-prometheus:9090
+          isDefault: true
+          jsonData:
+            timeInterval: 5s
+  dashboardProviders:
+    dashboardproviders.yaml:
+      apiVersion: 1
+      providers:
+        - name: default
+          orgId: 1
+          folder: ""
+          type: file
+          options:
+            path: /var/lib/grafana/dashboards/default
+  dashboards:
+    default:
+      menshen:
+        # Inserted as is: the legends of the dashboard ({{ "{{view}}" }}) are for Grafana
+        json: |
+{{ readFile "dashboards/menshen.json" | indent 10 }}
+
+extraManifests:
+  - apiVersion: v1
+    kind: Secret
+    metadata:
+      name: menshen-metrics
+      namespace: '{{ "{{ .Release.Namespace }}" }}'
+    stringData:
+      PROMETHEUS_API_KEY: ThisIsAnExampleKeyForDevPurposeOnly
