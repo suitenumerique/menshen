@@ -55,9 +55,23 @@ scrape_configs:
   `django_model_deletes_total` only counts tokens deleted one by one (in the
   admin): the tokens dropped beyond the quota of active tokens are deleted in
   bulk and not counted.
+- Exchanged tokens by rule, labelled with the audience ids of the `source` and
+  `target` services: `menshen_exchanged_tokens_issued_total` and
+  `menshen_exchanged_tokens_revoked_total`. A token with several audiences is
+  counted once per target, so their sum may exceed the number of tokens. The
+  `source` is empty when the service was deleted. Setting the revocation date by
+  hand in the admin is not counted. Unlike the counters above, these ones and the
+  introspections below are only incremented when `PROMETHEUS_METRICS_ENABLED` is
+  set.
+- Introspections: `menshen_exchanged_tokens_introspections_total`, labelled with
+  the `source` service of the token, the `target` service introspecting it, and
+  whether the token was reported `active`. The `source` is empty when the token
+  is unknown or its service was deleted. A refused introspection may come from a
+  service that is not an audience of the token.
 
-No label ever carries a path, a user or a token. A request that matches no
-route is counted under `<unnamed view>`.
+The audience ids of the services are the only application data exposed: no
+label ever carries a path, a user or a token. A request that matches no route is
+counted under `<unnamed view>`.
 
 Every sample carries a `hostname` label (the pod name in Kubernetes), see
 [Several replicas](#several-replicas-behind-one-address).
@@ -207,10 +221,10 @@ cluster, and enables the metrics and the `ServiceMonitor` of the backend:
 - Grafana: <https://menshen-grafana.127.0.0.1.nip.io> (read-only without an
   account, `admin` / `pass` to edit), opening on a Menshen dashboard.
 
-The "Token period" selector of the dashboard sets the period the tokens are
-counted over, up to a month. Prometheus has no persistent volume: the history is
+The token counts of the dashboard are taken over its time range. Prometheus
+keeps a month of history (31 days), and has no persistent volume: the history is
 lost with its pod. The counts are estimates (`increase()`), and miss the first
-token after a backend pod starts.
+token of a rule after a backend pod starts.
 
 To fill the dashboard, generate traffic with `make k8s-dev-seed-metrics` (or
 trigger the `seed-metrics` resource in Tilt). `src/scripts/seed_metrics.py` uses
@@ -224,5 +238,6 @@ bursts beyond the exchange throttle rate. Pass it options with `ARGS`, e.g.
 The dashboard is versioned in `src/helm/env.d/dev/dashboards/menshen.json`. To
 change it, edit it in Grafana, export its JSON and save it there.
 
-Remove the stack with `tilt down -- --monitoring`. The Prometheus Operator CRDs
-are left in the cluster.
+Remove the stack with `tilt down -- --monitoring`, or quit Tilt and run
+`make k8s-stop` to also stop the cluster. The Prometheus Operator CRDs are left
+in the cluster.

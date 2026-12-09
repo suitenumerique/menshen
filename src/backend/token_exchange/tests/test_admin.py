@@ -4,6 +4,9 @@ import re
 from uuid import uuid4
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from prometheus_client import REGISTRY
 
 from token_exchange.factories import ExchangedTokenFactory, ServiceProviderFactory
 from token_exchange.models import ServiceProviderCredentials, TokenExchangeRule
@@ -118,3 +121,48 @@ def test_token_exchange_rule_admin_invalid_duration(admin_client, settings, dura
     assert not TokenExchangeRule.objects.filter(
         source_service=source_service, target_service=target_service
     ).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("metrics_enabled")
+def test_exchanged_token_admin_revoke_selected_tokens(admin_client):
+    """Test the bulk revocation revokes and counts the selected tokens."""
+    source_service = ServiceProviderFactory.create()
+    tokens = ExchangedTokenFactory.create_batch(
+        5, revoked_at=None, source_service=source_service, audiences=["service:a"]
+    )
+    revoked = ExchangedTokenFactory.create(source_service=source_service, audiences=["service:a"])
+    revoked.revoke()
+
+    def revoked_count():
+        return (
+            REGISTRY.get_sample_value(
+                "menshen_exchanged_tokens_revoked_total",
+                {"source": source_service.audience_id, "target": "service:a"},
+            )
+            or 0
+        )
+
+    before = revoked_count()
+    with CaptureQueriesContext(connection) as queries:
+        response = admin_client.post(
+            "/admin/token_exchange/exchangedtoken/",
+            {
+                "action": "revoke_selected_tokens",
+                "_selected_action": [str(token.pk) for token in [*tokens, revoked]],
+            },
+        )
+
+    assert response.status_code == 302
+    # The changelist joins the source services (listed in list_display): they
+    # are not fetched once per token to count the revocations
+    assert not [
+        query["sql"]
+        for query in queries.captured_queries
+        if query["sql"].startswith('SELECT "menshen_service_provider"."id"')
+        and 'WHERE "menshen_service_provider"."id" =' in query["sql"]
+    ]
+    for token in tokens:
+        token.refresh_from_db()
+        assert token.is_revoked()
+    assert revoked_count() == before + len(tokens)
