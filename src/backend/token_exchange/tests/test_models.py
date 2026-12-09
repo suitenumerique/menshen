@@ -457,3 +457,20 @@ def test_exchangedtoken_operations_metrics():
     updates = _exchanged_token_operations("updates")
     token.revoke()
     assert _exchanged_token_operations("updates") == updates + 1
+
+
+@pytest.mark.django_db
+def test_exchangedtoken_revoke_concurrently_revoked():
+    """A token revoked meanwhile (by another request) is not revoked again."""
+    token = ExchangedTokenFactory.create(revoked_at=None)
+    # Another request revokes the same token
+    ExchangedToken.objects.get(pk=token.pk).revoke()
+    revoked_at = ExchangedToken.objects.get(pk=token.pk).revoked_at
+    updates = _exchanged_token_operations("updates")
+
+    # This instance was loaded before the other revocation
+    token.revoke()
+
+    assert token.revoked_at == revoked_at
+    assert ExchangedToken.objects.get(pk=token.pk).revoked_at == revoked_at
+    assert _exchanged_token_operations("updates") == updates

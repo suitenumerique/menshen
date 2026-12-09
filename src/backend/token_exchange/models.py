@@ -10,7 +10,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.postgres.fields import ArrayField
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from django.db import models
+from django.db import models, transaction
 from django.db.models import JSONField
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -596,8 +596,20 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
         if self.is_revoked():
             return
 
-        self.revoked_at = timezone.now()
-        self.save(update_fields=["revoked_at", "updated_at"])
+        with transaction.atomic():
+            # Lock the row: a concurrent revocation waits for this one to be
+            # committed, then finds the token already revoked.
+            revoked_at = (
+                ExchangedToken.objects.select_for_update()
+                .values_list("revoked_at", flat=True)
+                .get(pk=self.pk)
+            )
+            if revoked_at is not None:
+                self.revoked_at = revoked_at
+                return
+
+            self.revoked_at = timezone.now()
+            self.save(update_fields=["revoked_at", "updated_at"])
 
     def to_introspection_response(self) -> IntrospectionResponse:
         """

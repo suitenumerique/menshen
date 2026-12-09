@@ -17,6 +17,11 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 - Add `backend.metrics`, `serviceMonitor`, `podMonitor` and `ingressMetrics`
   Helm chart values to scrape the backend metrics
 
+### Fixed
+
+- Revoke an exchanged token atomically, so that concurrent revocations of the
+  same token do not overwrite its revocation date
+
 ## [v0.7.0] - 2026-11-26
 
 ### Added
