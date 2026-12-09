@@ -3,6 +3,7 @@
 import structlog
 
 from token_exchange.exceptions import TokenExchangeError
+from token_exchange.metrics import count_introspection
 from token_exchange.models import ServiceProvider
 from token_exchange.schemas import IntrospectionResponse
 
@@ -24,18 +25,22 @@ class IntrospectionService(ExchangedTokenMixin):
     @classmethod
     def introspect(cls, token: str, target_service: ServiceProvider) -> IntrospectionResponse:
         """Introspect a given token from a target service."""
+        target = target_service.audience_id
         try:
             exchanged_token = cls.get_exchanged_token(token)
         except TokenExchangeError:
             logger.warning("token_introspection_failed", reason="token_not_found")
+            count_introspection(source="", target=target, active=False)
             return IntrospectionResponse(active=False)
 
-        if not cls.is_token_valid(exchanged_token, target_service.audience_id):
+        source = exchanged_token.source_audience_id
+        if not cls.is_token_valid(exchanged_token, target):
             logger.warning(
                 "token_introspection_failed",
                 reason="invalid_token",
                 exchanged_token_id=str(exchanged_token.pk),
             )
+            count_introspection(source=source, target=target, active=False)
             return IntrospectionResponse(active=False)
 
         logger.info(
@@ -45,4 +50,5 @@ class IntrospectionService(ExchangedTokenMixin):
             type=exchanged_token.token_type,
             kid=exchanged_token.jwt_kid or "N/A",
         )
+        count_introspection(source=source, target=target, active=True)
         return exchanged_token.to_introspection_response()

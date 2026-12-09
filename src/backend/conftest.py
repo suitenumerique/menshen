@@ -17,6 +17,12 @@ def clear_structlog_contextvars():
 
 
 @pytest.fixture
+def metrics_enabled(settings):
+    """Enable the metrics in the Django settings, so that the counters count."""
+    settings.PROMETHEUS_METRICS_ENABLED = True
+
+
+@pytest.fixture
 def metrics_settings(monkeypatch, tmp_path):
     """
     Enable the metrics on copies of the settings edited in place, so that

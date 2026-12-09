@@ -28,6 +28,7 @@ from token_exchange.models import (
     validate_exchanged_token_duration,
 )
 from token_exchange.schemas import IntrospectionResponse
+from token_exchange.tests.utils import revoked_tokens
 
 
 @pytest.mark.parametrize("value", ["action:foo", "action:bar"])
@@ -412,6 +413,15 @@ def test_exchangedtoken_to_introspection_response_without_source_service():
     assert token.to_introspection_response() == IntrospectionResponse(active=False)
 
 
+def test_exchangedtoken_source_audience_id():
+    """Test the ExchangedToken source_audience_id property, empty without source service."""
+    token = ExchangedTokenFactory.create()
+    assert token.source_audience_id == token.source_service.audience_id
+
+    token = ExchangedTokenFactory.create(source_service=None)
+    assert token.source_audience_id == ""
+
+
 @pytest.mark.parametrize("token_type", [TokenTypeChoices.ACCESS_TOKEN, TokenTypeChoices.JWT])
 def test_exchangedtoken_get_jti(token_type):
     """Test the ExchangedToken get_jti private method."""
@@ -438,6 +448,27 @@ def test_exchangedtoken_actor_token_can_be_null():
     assert token.actor_token is None
 
 
+@pytest.mark.django_db
+@pytest.mark.usefixtures("metrics_enabled")
+def test_exchangedtoken_revoke_concurrently_revoked():
+    """A token revoked meanwhile (by another request) is not revoked nor counted again."""
+    token = ExchangedTokenFactory.create(revoked_at=None, audiences=["service:a"])
+    source = token.source_audience_id
+    # Another request revokes the same token
+    ExchangedToken.objects.get(pk=token.pk).revoke()
+    revoked_at = ExchangedToken.objects.get(pk=token.pk).revoked_at
+    updates = _exchanged_token_operations("updates")
+    revoked = revoked_tokens(source, "service:a")
+
+    # This instance was loaded before the other revocation
+    token.revoke()
+
+    assert token.revoked_at == revoked_at
+    assert ExchangedToken.objects.get(pk=token.pk).revoked_at == revoked_at
+    assert _exchanged_token_operations("updates") == updates
+    assert revoked_tokens(source, "service:a") == revoked
+
+
 def _exchanged_token_operations(operation: str) -> float:
     """Return the number of operations of a kind counted on exchanged tokens."""
     value = REGISTRY.get_sample_value(
@@ -460,17 +491,22 @@ def test_exchangedtoken_operations_metrics():
 
 
 @pytest.mark.django_db
-def test_exchangedtoken_revoke_concurrently_revoked():
-    """A token revoked meanwhile (by another request) is not revoked again."""
-    token = ExchangedTokenFactory.create(revoked_at=None)
-    # Another request revokes the same token
-    ExchangedToken.objects.get(pk=token.pk).revoke()
-    revoked_at = ExchangedToken.objects.get(pk=token.pk).revoked_at
-    updates = _exchanged_token_operations("updates")
+@pytest.mark.parametrize("with_source_service", [True, False])
+@pytest.mark.usefixtures("metrics_enabled")
+def test_exchangedtoken_revoke_metrics(with_source_service):
+    """Revoking a token is counted once for each of its distinct audiences."""
+    source_service = ServiceProviderFactory.create() if with_source_service else None
+    source = source_service.audience_id if source_service else ""
+    token = ExchangedTokenFactory.create(
+        revoked_at=None,
+        source_service=source_service,
+        audiences=["service:a", "service:b", "service:a"],
+    )
+    before = {target: revoked_tokens(source, target) for target in ("service:a", "service:b")}
 
-    # This instance was loaded before the other revocation
+    # The second call does nothing: the token is already revoked
+    token.revoke()
     token.revoke()
 
-    assert token.revoked_at == revoked_at
-    assert ExchangedToken.objects.get(pk=token.pk).revoked_at == revoked_at
-    assert _exchanged_token_operations("updates") == updates
+    for target, count in before.items():
+        assert revoked_tokens(source, target) == count + 1

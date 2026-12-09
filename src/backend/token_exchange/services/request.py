@@ -28,6 +28,7 @@ from ..exceptions import (
     TokenExchangeIssuingError,
     TokenExchangeResourceServerIntrospectionError,
 )
+from ..metrics import count_issued
 from ..models import (
     ActionScopeGrant,
     ExchangedToken,
@@ -420,6 +421,7 @@ class RequestService:
 
         # Save exchanged token to database
         exchanged_token = cls._save(request, response, user_info, audiences, source_service)
+        count_issued(exchanged_token)
 
         # Log the exchange
         logger.info(

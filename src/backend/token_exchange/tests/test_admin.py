@@ -4,9 +4,16 @@ import re
 from uuid import uuid4
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from token_exchange.factories import ExchangedTokenFactory, ServiceProviderFactory
-from token_exchange.models import ServiceProviderCredentials, TokenExchangeRule
+from token_exchange.models import (
+    ExchangedToken,
+    ServiceProviderCredentials,
+    TokenExchangeRule,
+)
+from token_exchange.tests.utils import revoked_tokens
 
 
 @pytest.mark.parametrize("use_special_chars", [True, False])
@@ -118,3 +125,47 @@ def test_token_exchange_rule_admin_invalid_duration(admin_client, settings, dura
     assert not TokenExchangeRule.objects.filter(
         source_service=source_service, target_service=target_service
     ).exists()
+
+
+def _revoke_in_admin(admin_client, tokens) -> int:
+    """Revoke tokens with the admin bulk action, and return the number of queries."""
+    with CaptureQueriesContext(connection) as queries:
+        response = admin_client.post(
+            "/admin/token_exchange/exchangedtoken/",
+            {
+                "action": "revoke_selected_tokens",
+                "_selected_action": [str(token.pk) for token in tokens],
+            },
+        )
+    assert response.status_code == 302
+    return len(queries)
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("metrics_enabled")
+def test_exchanged_token_admin_revoke_selected_tokens(admin_client):
+    """Test the bulk revocation revokes and counts the selected tokens."""
+    source_service = ServiceProviderFactory.create()
+    source = source_service.audience_id
+    tokens = ExchangedTokenFactory.create_batch(
+        6, revoked_at=None, source_service=source_service, audiences=["service:a"]
+    )
+    revoked = ExchangedTokenFactory.create(source_service=source_service, audiences=["service:a"])
+    revoked.revoke()
+    # The queries of one revocation, its source service already loaded
+    token = ExchangedToken.objects.select_related("source_service").get(pk=tokens[0].pk)
+    with CaptureQueriesContext(connection) as queries:
+        token.revoke()
+    queries_per_revocation = len(queries)
+    before = revoked_tokens(source, "service:a")
+
+    one = _revoke_in_admin(admin_client, tokens[1:2])
+    several = _revoke_in_admin(admin_client, [*tokens[2:], revoked])
+
+    # The changelist joins the source services (listed in list_display): they
+    # are not fetched once per token to count the revocations
+    assert several - one == (len(tokens[2:]) - 1) * queries_per_revocation
+    for token in tokens:
+        token.refresh_from_db()
+        assert token.is_revoked()
+    assert revoked_tokens(source, "service:a") == before + len(tokens[1:])
