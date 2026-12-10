@@ -8,6 +8,20 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Add `TokenExchangeProtocol`, a transport-agnostic API preparing requests
+  (`PreparedRequest`) and parsing responses, to use Menshen with any HTTP
+  library
+- Add an optional `headers` argument to the `exchange`, `introspect` and
+  `revoke` client methods
+
+### Changed
+
+- Build `TokenExchangeClient` and `TokenExchangeAsyncClient` on top of
+  `TokenExchangeProtocol`: request and response logs are now emitted by the
+  `menshen_client.protocol` logger (instead of `menshen_client.clients`)
+
 ## [v0.4.0] - 2026-11-19
 
 ### Added

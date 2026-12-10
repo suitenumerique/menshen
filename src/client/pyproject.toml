@@ -94,6 +94,8 @@ lint.select = [
     "D",
     # flake8-pytest-style (PT)
     "PT",
+    # flake8-tidy-imports (banned-api)
+    "TID251",
 ]
 lint.ignore = [
     # undocumented-magic-method
@@ -106,6 +108,8 @@ lint.ignore = [
     "D212",
 ]
 lint.per-file-ignores = { "**/tests/*" = [
+    # banned-api: tests use httpx2 to mock the clients transport
+    "TID251",
     # flake8-bandit
     "S",
     # flake8-self
@@ -115,7 +119,14 @@ lint.per-file-ignores = { "**/tests/*" = [
   ], "__init__.py" = [
     # Missing docstring in public package
     "D104"
+  ], "menshen_client/clients.py" = [
+    # banned-api: the built-in clients are the only httpx2 users
+    "TID251",
 ]}
+
+# The protocol (and its schemas) must stay independent of any HTTP library
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"httpx2".msg = "Only menshen_client.clients may depend on httpx2"
 
 [tool.pytest.ini_options]
 addopts = [

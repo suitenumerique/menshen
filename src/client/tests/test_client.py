@@ -537,3 +537,39 @@ def test_client_raises_client_error_on_other_request_error(client, httpx2_mock):
         client.introspect(IntrospectionRequest(token=TOKEN))
     assert not isinstance(exc_info.value, ServerUnavailableError)
     assert isinstance(exc_info.value.__cause__, httpx2.DecodingError)
+
+
+@pytest.mark.parametrize(
+    ("method", "request_factory", "endpoint"),
+    [
+        ("exchange", None, "exchange"),
+        ("introspect", lambda: IntrospectionRequest(token=TOKEN), "introspect"),
+        ("revoke", lambda: RevocationRequest(token=TOKEN), "revoke"),
+    ],
+)
+def test_client_sends_custom_headers(  # noqa: PLR0913,PLR0917
+    client,
+    httpx2_mock,
+    token_exchange_request,
+    token_exchange_response,
+    method,
+    request_factory,
+    endpoint,
+):
+    """Custom headers reach the outgoing request, and none are sent by default."""
+    request = request_factory() if request_factory else token_exchange_request
+    for _ in range(2):
+        httpx2_mock.add_response(
+            method="POST",
+            url=f"https://menshen.example.org/auth/token/{endpoint}/",
+            json=asdict(token_exchange_response) if method == "exchange" else {"active": True},
+        )
+
+    getattr(client, method)(request)
+    getattr(client, method)(request, headers={"X-Request-ID": "42"})
+
+    default_request, custom_request = httpx2_mock.get_requests()
+    assert "X-Request-ID" not in default_request.headers
+    assert custom_request.headers["X-Request-ID"] == "42"
+    # Session authentication is kept
+    assert custom_request.headers["Authorization"] == "Basic Zm9vOmJhcg=="  # foo:bar

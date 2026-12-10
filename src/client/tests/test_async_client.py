@@ -538,3 +538,39 @@ async def test_async_client_api_error_details(async_client, httpx2_mock):
     assert exc_info.value.status_code == 503
     assert exc_info.value.url == "https://menshen.example.org/auth/token/introspect/"
     assert exc_info.value.body == "Service unavailable"
+
+
+@pytest.mark.parametrize(
+    ("method", "request_factory", "endpoint"),
+    [
+        ("exchange", None, "exchange"),
+        ("introspect", lambda: IntrospectionRequest(token=TOKEN), "introspect"),
+        ("revoke", lambda: RevocationRequest(token=TOKEN), "revoke"),
+    ],
+)
+async def test_async_client_sends_custom_headers(  # noqa: PLR0913,PLR0917
+    async_client,
+    httpx2_mock,
+    token_exchange_request,
+    token_exchange_response,
+    method,
+    request_factory,
+    endpoint,
+):
+    """Custom headers reach the outgoing request, and none are sent by default."""
+    request = request_factory() if request_factory else token_exchange_request
+    for _ in range(2):
+        httpx2_mock.add_response(
+            method="POST",
+            url=f"https://menshen.example.org/auth/token/{endpoint}/",
+            json=asdict(token_exchange_response) if method == "exchange" else {"active": True},
+        )
+
+    await getattr(async_client, method)(request)
+    await getattr(async_client, method)(request, headers={"X-Request-ID": "42"})
+
+    default_request, custom_request = httpx2_mock.get_requests()
+    assert "X-Request-ID" not in default_request.headers
+    assert custom_request.headers["X-Request-ID"] == "42"
+    # Session authentication is kept
+    assert custom_request.headers["Authorization"] == "Basic Zm9vOmJhcg=="  # foo:bar

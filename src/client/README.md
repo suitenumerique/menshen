@@ -181,6 +181,61 @@ using:
 await client.aclose()
 ```
 
+### Request headers
+
+All client methods accept optional extra request headers, _e.g._ to propagate
+a request identifier:
+
+```python
+exchange_response = client.exchange(exchange_request, headers={"X-Request-ID": request_id})
+```
+
+### Using your own HTTP client
+
+If your service sends its outgoing requests through its own HTTP stack (_e.g._
+to add retries or structured logs), use the `TokenExchangeProtocol` instead of
+the built-in clients. It prepares requests and parses responses without
+sending anything, so that any HTTP library can be used:
+
+```python
+import requests
+
+from menshen_client import TokenExchangeProtocol
+
+protocol = TokenExchangeProtocol(config)
+prepared = protocol.prepare_exchange(exchange_request, headers={"X-Request-ID": request_id})
+
+with requests.Session() as session:
+    response = session.post(
+        prepared.url,
+        data=prepared.data,
+        auth=prepared.auth,
+        headers=prepared.headers,
+        timeout=prepared.timeout,
+    )
+
+exchange_response = protocol.parse_exchange_response(
+    response.status_code, response.text, response.url
+)
+```
+
+The `PreparedRequest` is a `POST` request: its `data` must be sent
+form-urlencoded (never as JSON), with HTTP Basic `auth`. Its `data` and `auth`
+fields hold tokens and the client secret, so they are excluded from its
+representation.
+
+The protocol exposes the following methods:
+
+| Request                 | Response                         |
+| ----------------------- | -------------------------------- |
+| `prepare_exchange`      | `parse_exchange_response`        |
+| `prepare_introspection` | `parse_introspection_response`   |
+| `prepare_revocation`    | `parse_revocation_response`      |
+
+`prepare_introspection` and `prepare_revocation` validate opaque tokens, and
+the `parse_*` methods raise the same errors as the built-in clients (see
+below). Network and transport errors are left to your HTTP library.
+
 ### Error handling
 
 Introspection and revocation requests strip leading and trailing whitespaces
@@ -204,7 +259,8 @@ MenshenClientError
     └── ServerTimeoutError    # request timeout
 ```
 
-The original HTTP client exception is kept as the error `__cause__`:
+With the built-in clients, the original HTTP client exception is kept as the
+error `__cause__`:
 
 ```python
 from menshen_client import InvalidTokenError, MenshenClientError

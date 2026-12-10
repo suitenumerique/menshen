@@ -10,6 +10,7 @@ from .exceptions import (
     ServerTimeoutError,
     ServerUnavailableError,
 )
+from .protocol import PreparedRequest, TokenExchangeProtocol
 from .schemas import (
     OPAQUE_TOKEN_MIN_LENGTH,
     TOKEN_PATTERN,
@@ -32,8 +33,10 @@ __all__ = (
     "TOKEN_PATTERN",
     "IntrospectionRequest",
     "IntrospectionResponse",
+    "PreparedRequest",
     "TokenExchangeAsyncClient",
     "TokenExchangeClient",
+    "TokenExchangeProtocol",
     "Configuration",
     "TokenType",
     "RevocationRequest",
