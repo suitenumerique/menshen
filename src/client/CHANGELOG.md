@@ -8,6 +8,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 
 ## [Unreleased]
 
+## [v0.5.0] - 2026-12-11
+
 ### Added
 
 - Add `TokenExchangeProtocol`, a transport-agnostic API preparing requests
@@ -79,7 +81,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 
 - Add base Menshen API client
 
-[Unreleased]: https://github.com/suitenumerique/menshen/compare/v0.4.0-client...HEAD
+[Unreleased]: https://github.com/suitenumerique/menshen/compare/v0.5.0-client...HEAD
+[v0.5.0]: https://github.com/suitenumerique/menshen/releases/v0.5.0-client
 [v0.4.0]: https://github.com/suitenumerique/menshen/releases/v0.4.0-client
 [v0.3.0]: https://github.com/suitenumerique/menshen/releases/v0.3.0-client
 [v0.2.0]: https://github.com/suitenumerique/menshen/releases/v0.2.0-client
