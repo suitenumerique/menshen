@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from django.core.exceptions import SuspiciousOperation
+from prometheus_client import REGISTRY
 from pytest_django.asserts import assertNumQueries
 from requests import ConnectionError as ConnectionError_
 from requests import HTTPError
@@ -31,7 +32,10 @@ from token_exchange.exceptions import (
 from token_exchange.factories import (
     ActionScopeFactory,
     ActionScopeGrantFactory,
+    ScopeGrantFactory,
+    ServiceProviderFactory,
     TokenExchangeActionPermissionFactory,
+    TokenExchangeRuleFactory,
 )
 from token_exchange.models import ExchangedToken
 from token_exchange.schemas import MenshenJWTGrantClaim, TokenExchangeRequest
@@ -748,3 +752,67 @@ def test_request_service_save_without_actor_token(source_service, empty_actor_to
     response, exchanged_token = RequestService.exchange(source_service, request, persist=True)
     assert exchanged_token
     assert exchanged_token.actor_token is None
+
+
+def _issued_tokens(target: str) -> float:
+    """Return the number of tokens issued by the source service counted for a target."""
+    return (
+        REGISTRY.get_sample_value(
+            "menshen_exchanged_tokens_issued_total",
+            {"source": "service:source", "target": target},
+        )
+        or 0
+    )
+
+
+@pytest.mark.parametrize(
+    ("multi_audiences", "audience", "persist", "expected"),
+    [
+        (True, "service:target", True, (1, 0)),
+        (True, "service:target", False, (0, 0)),
+        (True, "service:target service:other", True, (1, 1)),
+        (False, "service:target service:other", True, (1, 0)),
+    ],
+)
+@pytest.mark.usefixtures("metrics_enabled")
+def test_request_service_exchange_metrics(  # noqa: PLR0913
+    settings, source_service, *, multi_audiences, audience, persist, expected
+):
+    """Test the issued tokens are counted once per audience of the saved token."""
+    settings.TOKEN_EXCHANGE_MULTI_AUDIENCES_ALLOWED = multi_audiences
+    rule = TokenExchangeRuleFactory.create(
+        source_service=source_service,
+        target_service=ServiceProviderFactory.create(audience_id="service:other"),
+    )
+    ScopeGrantFactory.create(rule=rule, source_scope="target:read", granted_scope="target:read")
+    request = TokenExchangeRequest(
+        subject_token="foo",
+        subject_token_type=AllowedSubjectTokenType.ACCESS_TOKEN,
+        grant_type="urn:ietf:params:oauth:grant-type:token-exchange",
+        audience=audience,
+        scope="target:read",
+    )
+    before = (_issued_tokens("service:target"), _issued_tokens("service:other"))
+
+    RequestService.exchange(source_service, request, persist=persist)
+
+    assert _issued_tokens("service:target") - before[0] == expected[0]
+    assert _issued_tokens("service:other") - before[1] == expected[1]
+
+
+@pytest.mark.usefixtures("metrics_enabled")
+def test_request_service_exchange_metrics_refused(source_service):
+    """Test a refused exchange is not counted, whatever the requested audiences."""
+    request = TokenExchangeRequest(
+        subject_token="foo",
+        subject_token_type=AllowedSubjectTokenType.ACCESS_TOKEN,
+        grant_type="urn:ietf:params:oauth:grant-type:token-exchange",
+        audience="service:target service:unknown",
+    )
+    before = _issued_tokens("service:target")
+
+    with pytest.raises(TokenExchangeInvalidTargetError):
+        RequestService.exchange(source_service, request, persist=True)
+
+    assert _issued_tokens("service:target") == before
+    assert _issued_tokens("service:unknown") == 0

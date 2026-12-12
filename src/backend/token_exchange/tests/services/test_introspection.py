@@ -2,9 +2,16 @@
 
 from datetime import UTC, datetime
 
+import pytest
+from django.utils import timezone
+from prometheus_client import REGISTRY
 from structlog.testing import capture_logs
 
-from token_exchange.factories import JWTExchangedTokenFactory
+from token_exchange.factories import (
+    ExchangedTokenFactory,
+    JWTExchangedTokenFactory,
+    ServiceProviderFactory,
+)
 from token_exchange.services.introspection import IntrospectionService
 from token_exchange.services.token import TokenGenerator
 
@@ -63,3 +70,56 @@ def test_introspection_service_introspect_with_valid_jwt(target_service, setting
             "kid": exchanged_token.jwt_kid or "N/A",
         }
     ]
+
+
+def _introspections(source: str) -> tuple[float, float]:
+    """Return the number of active and inactive introspections counted for the target service."""
+    active, inactive = (
+        REGISTRY.get_sample_value(
+            "menshen_exchanged_tokens_introspections_total",
+            {"source": source, "target": "service:target", "active": value},
+        )
+        or 0
+        for value in ("true", "false")
+    )
+    return active, inactive
+
+
+@pytest.mark.parametrize(
+    ("token_kwargs", "expected"),
+    [
+        ({}, (1, 0)),
+        # Several audiences: only the service introspecting the token is counted
+        ({"audiences": ["service:other", "service:target"]}, (1, 0)),
+        ({"audiences": ["service:other"]}, (0, 1)),
+        ({"revoked_at": timezone.now()}, (0, 1)),
+        ({"source_service": None}, (0, 1)),
+    ],
+)
+@pytest.mark.usefixtures("metrics_enabled")
+def test_introspection_service_introspect_metrics(target_service, token_kwargs, expected):
+    """Test an introspection is counted for the calling service, whether it succeeds or not."""
+    kwargs = {
+        "raw_token": "foo",
+        "audiences": ["service:target"],
+        "source_service": ServiceProviderFactory.create(audience_id="service:introspected"),
+        **token_kwargs,
+    }
+    ExchangedTokenFactory.create(**kwargs)
+    source = "service:introspected" if kwargs["source_service"] else ""
+    before = _introspections(source)
+
+    IntrospectionService.introspect("foo", target_service)
+
+    after = _introspections(source)
+    assert (after[0] - before[0], after[1] - before[1]) == expected
+
+
+@pytest.mark.usefixtures("metrics_enabled")
+def test_introspection_service_introspect_metrics_unknown_token(target_service):
+    """Test the introspection of an unknown token is counted without a source."""
+    before = _introspections("")
+
+    IntrospectionService.introspect("unknown", target_service)
+
+    assert _introspections("") == (before[0], before[1] + 1)

@@ -61,6 +61,11 @@ CLIENT_UV_RUN       = $(CLIENT_UV) run
 SCRIPTS_UV          = cd src/scripts && uv
 SCRIPTS_UV_RUN      = $(SCRIPTS_UV) run
 
+# -- K8S
+# Containers of the kind cluster created by build-k8s-cluster, shared by the La
+# Suite projects
+K8S_CLUSTER_CONTAINERS = suite-control-plane kind-registry
+
 # -- Playground
 COMPOSE_EXEC_SOURCE_UV = $(COMPOSE_EXEC) playground-source uv run
 COMPOSE_EXEC_TARGET_UV = $(COMPOSE_EXEC) playground-target uv run
@@ -473,6 +478,15 @@ k8s-dev-monitoring: ## start developing locally using Tilt, with Prometheus and 
 k8s-dev-seed-metrics: ## generate traffic on the local cluster to feed the monitoring dashboard
 	$(SCRIPTS_UV_RUN) python seed_metrics.py $(ARGS)
 .PHONY: k8s-dev-seed-metrics
+
+k8s-start: ## start the stopped local kubernetes cluster (then run make k8s-dev)
+	docker start $(K8S_CLUSTER_CONTAINERS)
+.PHONY: k8s-start
+
+k8s-stop: ## remove the Tilt resources and stop the local kubernetes cluster (quit Tilt first)
+	-tilt down -- --monitoring
+	docker stop $(K8S_CLUSTER_CONTAINERS)
+.PHONY: k8s-stop
 
 # -- Misc
 clean: ## restore repository state as it was freshly cloned

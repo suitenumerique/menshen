@@ -17,6 +17,7 @@ from django.utils.translation import gettext_lazy as _
 from django_prometheus.models import ExportModelOperationsMixin
 
 from .enums import InvalidTokenReason, TokenExchangeTokenTypeHint, TokenType
+from .metrics import count_revoked
 from .schemas import IntrospectionResponse
 
 logger = structlog.get_logger(__name__)
@@ -564,6 +565,11 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
             deleted=to_delete,
         )
 
+    @property
+    def source_audience_id(self) -> str:
+        """Return the audience id of the source service, empty when it was deleted."""
+        return self.source_service.audience_id if self.source_service else ""
+
     def is_expired(self) -> bool:
         """Check if the token has expired."""
         return timezone.now() >= self.expires_at
@@ -592,7 +598,7 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
         return None
 
     def revoke(self) -> None:
-        """Revoke this token."""
+        """Revoke this token, and count it in the metrics."""
         if self.is_revoked():
             return
 
@@ -610,6 +616,8 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
 
             self.revoked_at = timezone.now()
             self.save(update_fields=["revoked_at", "updated_at"])
+
+        count_revoked(self)
 
     def to_introspection_response(self) -> IntrospectionResponse:
         """
