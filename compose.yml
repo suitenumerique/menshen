@@ -27,7 +27,7 @@ services:
         service: postgresql-base
 
   redis:
-    image: redis:5
+    image: redis:8
     networks:
       lasuite:
         aliases:
