@@ -128,7 +128,7 @@ class ServiceProviderFactory(factory.django.DjangoModelFactory):
         model = models.ServiceProvider
 
     name = factory.LazyFunction(fake.uuid4)
-    audience_id = factory.LazyFunction(fake.domain_word)
+    audience_id = factory.Sequence(lambda n: f"service-{n}")
     identity_provider = None
 
 
