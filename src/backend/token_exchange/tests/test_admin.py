@@ -22,6 +22,8 @@ from token_exchange.models import (
 )
 from token_exchange.tests.utils import revoked_tokens
 
+PRIVATE_KEY = "-----BEGIN PRIVATE KEY-----\nMC4CAQAwBQYDK2VwBCIEIA==\n-----END PRIVATE KEY-----"
+
 
 @pytest.mark.parametrize("use_special_chars", [True, False])
 def test_service_provider_credentials_admin(admin_client, settings, use_special_chars):
@@ -231,13 +233,14 @@ def test_identity_provider_credentials_admin_add(admin_client):
     response = admin_client.post(
         url,
         _identity_provider_credentials_admin_form_data(
-            identity_provider, client_secret="s3cr3t", private_key="pem"
+            identity_provider, client_secret="s3cr3t", private_key=PRIVATE_KEY
         ),
     )
     assert response.status_code == 302
     credentials = IdentityProviderCredentials.objects.get(identity_provider=identity_provider)
     assert credentials.client_secret == "s3cr3t"
-    assert credentials.private_key == "pem"
+    # The line breaks of the PEM private key are kept
+    assert credentials.private_key == PRIVATE_KEY
 
 
 @pytest.fixture
@@ -272,6 +275,18 @@ def test_identity_provider_credentials_admin_secrets_not_rendered(request, clien
         assert credentials.client_id in content
         assert "client-s3cr3t" not in content
         assert "private-s3cr3t" not in content
+
+
+@pytest.mark.django_db
+def test_identity_provider_credentials_admin_private_key_widget(admin_client):
+    """Test the private key is entered in an empty textarea, which keeps its line breaks."""
+    credentials = IdentityProviderCredentialsFactory.create(private_key=PRIVATE_KEY)
+
+    response = admin_client.get(
+        f"/admin/token_exchange/identityprovidercredentials/{credentials.pk}/change/"
+    )
+    assert response.status_code == 200
+    assert re.search(r'<textarea name="private_key"[^>]*>\s*</textarea>', response.content.decode())
 
 
 @pytest.mark.django_db

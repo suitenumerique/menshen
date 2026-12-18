@@ -24,6 +24,18 @@ from .utils import generate_client_secret, hash_token
 STR_MAX_DISPLAY_LENGTH: int = 50
 
 
+class WriteOnlyTextarea(forms.Textarea):
+    """
+    A textarea that never renders its value back, for multiline secrets.
+
+    Unlike a password input, it keeps the line breaks (e.g. of a PEM private key).
+    """
+
+    def format_value(self, value):
+        """Never render the value."""
+        return
+
+
 class IdentityProviderCredentialsForm(forms.ModelForm):
     """
     Identity provider credentials form.
@@ -42,7 +54,7 @@ class IdentityProviderCredentialsForm(forms.ModelForm):
     private_key = forms.CharField(
         label=_("Private key"),
         required=False,
-        widget=forms.PasswordInput(render_value=False),
+        widget=WriteOnlyTextarea,
         help_text=_("Private key used to decrypt JWT introspection responses (PEM)"),
     )
 
