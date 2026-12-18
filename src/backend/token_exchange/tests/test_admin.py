@@ -4,6 +4,7 @@ import re
 from uuid import uuid4
 
 import pytest
+from django.contrib.auth.models import Permission
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
@@ -239,9 +240,24 @@ def test_identity_provider_credentials_admin_add(admin_client):
     assert credentials.private_key == "pem"
 
 
+@pytest.fixture
+def view_only_admin_client(client, django_user_model):
+    """Return a client logged in as a staff user who can only view identity providers."""
+    user = django_user_model.objects.create_user(username="viewer", is_staff=True)
+    user.user_permissions.add(
+        *Permission.objects.filter(
+            codename__in=("view_identityprovider", "view_identityprovidercredentials")
+        )
+    )
+    client.force_login(user)
+    return client
+
+
 @pytest.mark.django_db
-def test_identity_provider_credentials_admin_secrets_not_rendered(admin_client):
+@pytest.mark.parametrize("client_fixture", ["admin_client", "view_only_admin_client"])
+def test_identity_provider_credentials_admin_secrets_not_rendered(request, client_fixture):
     """Test identity provider credentials secrets are never displayed in the admin."""
+    client = request.getfixturevalue(client_fixture)
     credentials = IdentityProviderCredentialsFactory.create(
         client_secret="client-s3cr3t", private_key="private-s3cr3t"
     )
@@ -250,9 +266,10 @@ def test_identity_provider_credentials_admin_secrets_not_rendered(admin_client):
         f"/admin/token_exchange/identityprovidercredentials/{credentials.pk}/change/",
         f"/admin/token_exchange/identityprovider/{credentials.identity_provider.pk}/change/",
     ):
-        response = admin_client.get(url)
+        response = client.get(url)
         assert response.status_code == 200
         content = response.content.decode()
+        assert credentials.client_id in content
         assert "client-s3cr3t" not in content
         assert "private-s3cr3t" not in content
 

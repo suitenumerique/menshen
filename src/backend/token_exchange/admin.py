@@ -3,6 +3,7 @@
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
+from django.contrib.admin.options import BaseModelAdmin
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
@@ -71,7 +72,26 @@ class IdentityProviderCredentialsForm(forms.ModelForm):
         return cleaned_data
 
 
-class IdentityProviderCredentialsInline(admin.TabularInline):
+class IdentityProviderCredentialsSecretsMixin(BaseModelAdmin):
+    """
+    Hide the identity provider credentials secrets from users who cannot change them.
+
+    Django displays read-only fields from the model instance, hence decrypted.
+    """
+
+    def get_fields(self, request, obj=None):
+        """Remove the secret fields for users without the change permission."""
+        fields = super().get_fields(request, obj)
+        if self.has_change_permission(request, obj):
+            return fields
+        return [
+            field for field in fields if field not in IdentityProviderCredentialsForm.secret_fields
+        ]
+
+
+class IdentityProviderCredentialsInline(
+    IdentityProviderCredentialsSecretsMixin, admin.TabularInline
+):
     """Inline admin for IdentityProviderCredentials."""
 
     model = IdentityProviderCredentials
@@ -91,7 +111,7 @@ class IdentityProviderAdmin(admin.ModelAdmin):
 
 
 @admin.register(IdentityProviderCredentials)
-class IdentityProviderCredentialsAdmin(admin.ModelAdmin):
+class IdentityProviderCredentialsAdmin(IdentityProviderCredentialsSecretsMixin, admin.ModelAdmin):
     """Admin interface for identity providers credentials."""
 
     form = IdentityProviderCredentialsForm
