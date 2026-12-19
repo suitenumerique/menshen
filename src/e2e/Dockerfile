@@ -1,5 +1,5 @@
 # Menshen playground e2e testing using Playwright
-FROM python:3.14.10-trixie
+FROM python:3.15.3-trixie
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG DOCKER_UID
