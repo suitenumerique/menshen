@@ -8,6 +8,17 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Add `IdentityProvider` and `IdentityProviderCredentials` models (with
+  credentials secrets encrypted at rest) and link service providers to their
+  identity provider
+- Add `rules`, `subject_iss` and `target_sub` fields to the `ExchangedToken`
+  model
+- Add `TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS` setting to configure
+  identity provider credentials encryption keys (required to store identity
+  provider credentials)
+
 ## [v0.8.0] - 2026-12-14
 
 ### Added

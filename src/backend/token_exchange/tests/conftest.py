@@ -18,6 +18,7 @@ from token_exchange.factories import (
     TokenExchangeActionPermissionFactory,
     TokenExchangeRuleFactory,
 )
+from token_exchange.fields import get_fernet
 from token_exchange.models import ServiceProvider, TokenExchangeRule
 from token_exchange.services.token import TokenGenerator
 
@@ -116,6 +117,7 @@ def clear_lru_cache():
     """
     # Clear the LRU cache.
     TokenGenerator._load_key_set.cache_clear()
+    get_fernet.cache_clear()
 
     # Execute the test...
     # Note that, as we don't have a teardown, there is no need to yield here.

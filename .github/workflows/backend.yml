@@ -182,6 +182,7 @@ jobs:
       OIDC_OP_URL: "http://fake.local"
       OIDC_RS_CLIENT_ID: menshen
       OIDC_RS_CLIENT_SECRET: client_secret
+      TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS: ThisIsAnExampleKeyForTestPurposeOnly0000000=
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
