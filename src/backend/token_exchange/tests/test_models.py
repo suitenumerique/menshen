@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.db.models import ProtectedError
 from django.utils import timezone
 from prometheus_client import REGISTRY
@@ -630,3 +631,19 @@ def test_exchangedtoken_rules():
     rules[0].delete()
     assert list(token.rules.all()) == [rules[1]]
     assert ExchangedToken.objects.filter(pk=token.pk).exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("field_name", ["subject_iss", "target_sub"])
+def test_exchangedtoken_identity_fields_database_default(field_name):
+    """
+    Test the identity fields have a database default, so that a previous version not
+    setting them can still save exchanged tokens (rolling deployments).
+    """
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT column_default FROM information_schema.columns "
+            "WHERE table_name = %s AND column_name = %s",
+            [ExchangedToken._meta.db_table, field_name],
+        )
+        assert cursor.fetchone() == ("''::character varying",)

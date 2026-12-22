@@ -518,6 +518,8 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
         max_length=255,
         blank=True,
         default="",
+        # Also a database default: the previous version does not set it (rolling deployments)
+        db_default="",
         verbose_name=_("Subject Issuer"),
         help_text=_("The issuer (iss) of the subject token"),
     )
@@ -525,6 +527,8 @@ class ExchangedToken(ExportModelOperationsMixin("exchanged_token"), BaseModel):
         max_length=255,
         blank=True,
         default="",
+        # Also a database default: the previous version does not set it (rolling deployments)
+        db_default="",
         db_index=True,
         verbose_name=_("Target Sub"),
         help_text=_("The subject identifier (sub) for the target services identity provider"),

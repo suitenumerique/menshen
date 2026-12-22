@@ -36,12 +36,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='exchangedtoken',
             name='subject_iss',
-            field=models.CharField(blank=True, default='', help_text='The issuer (iss) of the subject token', max_length=255, verbose_name='Subject Issuer'),
+            field=models.CharField(blank=True, db_default='', default='', help_text='The issuer (iss) of the subject token', max_length=255, verbose_name='Subject Issuer'),
         ),
         migrations.AddField(
             model_name='exchangedtoken',
             name='target_sub',
-            field=models.CharField(blank=True, db_index=True, default='', help_text='The subject identifier (sub) for the target services identity provider', max_length=255, verbose_name='Target Sub'),
+            field=models.CharField(blank=True, db_default='', db_index=True, default='', help_text='The subject identifier (sub) for the target services identity provider', max_length=255, verbose_name='Target Sub'),
         ),
         migrations.AddField(
             model_name='serviceprovider',
