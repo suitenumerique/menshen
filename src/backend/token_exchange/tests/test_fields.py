@@ -16,7 +16,13 @@ pytestmark = pytest.mark.django_db
 def test_get_fernet_requires_keys(settings, keys):
     """Test a configuration error is raised when no key is configured."""
     settings.TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS = keys
-    with pytest.raises(ImproperlyConfigured, match="must be set"):
+    with pytest.raises(
+        ImproperlyConfigured,
+        match=(
+            r"^TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS must be set to store identity "
+            r"provider credentials\.$"
+        ),
+    ):
         get_fernet()
 
 
