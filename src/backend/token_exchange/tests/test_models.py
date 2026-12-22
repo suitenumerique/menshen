@@ -24,6 +24,7 @@ from token_exchange.factories import (
     TokenExchangeActionPermissionFactory,
     TokenExchangeRuleFactory,
 )
+from token_exchange.fields import EncryptedTextField
 from token_exchange.models import (
     ExchangedToken,
     IdentityProvider,
@@ -544,6 +545,13 @@ def test_identity_provider_credentials_str():
         identity_provider__name="ProConnect", is_active=False
     )
     assert str(credentials) == "ProConnect [is_active:False]"
+
+
+@pytest.mark.parametrize("field_name", ["client_secret", "private_key"])
+def test_identity_provider_credentials_secrets_encrypted(field_name):
+    """Test identity provider credentials secrets are encrypted at rest."""
+    field = IdentityProviderCredentials._meta.get_field(field_name)
+    assert isinstance(field, EncryptedTextField)
 
 
 def test_identity_provider_credentials_single_active():
