@@ -18,6 +18,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 - Add `TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS` setting to configure
   identity provider credentials encryption keys (required to store identity
   provider credentials)
+- Migrate the identity provider configured with the `OIDC_*` settings to an
+  `IdentityProvider` (with its credentials and other linked models)
 
 ## [v0.8.0] - 2026-12-14
 
