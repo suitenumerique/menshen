@@ -21,6 +21,8 @@ PYTHONPATH=/app
 # Menshen settings
 # Backend url
 MENSHEN_BASE_URL="http://localhost:8072"
+# Identity provider credentials encryption (Fernet keys: 32 url-safe base64-encoded bytes)
+TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS=ThisIsAnExampleKeyForDevPurposeOnly00000000=
 
 # OIDC
 OIDC_OP_URL=http://localhost:8080/realms/menshen

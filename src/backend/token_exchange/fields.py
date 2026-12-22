@@ -1,7 +1,5 @@
 """Menshen: model fields for the token_exchange application."""
 
-import base64
-import hashlib
 from functools import cache
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -16,16 +14,19 @@ def get_fernet() -> MultiFernet:
     Get the Fernet instance used to encrypt/decrypt secrets stored in the database.
 
     Keys are read from the TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS setting (comma
-    separated Fernet keys): the first key encrypts, all keys decrypt (key rotation). If the
-    setting is not defined, we fall back to a key derived from SECRET_KEY.
+    separated Fernet keys): the first key encrypts, all keys decrypt (key rotation). It is
+    required: we do not derive a key from SECRET_KEY, whose rotation would make the stored
+    secrets unreadable.
 
     The instance is built once: clear its cache when those settings change (tests).
     """
     raw_keys: str = settings.TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS or ""
     keys = [key.strip() for key in raw_keys.split(",") if key.strip()]
     if not keys:
-        digest = hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest()
-        keys = [base64.urlsafe_b64encode(digest).decode("ascii")]
+        raise ImproperlyConfigured(
+            "TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS must be set to store identity "
+            "provider credentials."
+        )
 
     try:
         return MultiFernet([Fernet(key) for key in keys])

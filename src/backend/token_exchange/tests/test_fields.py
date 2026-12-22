@@ -1,7 +1,7 @@
 """Menshen: model fields tests for the token_exchange application."""
 
 import pytest
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
 
@@ -12,20 +12,20 @@ from token_exchange.models import IdentityProviderCredentials
 pytestmark = pytest.mark.django_db
 
 
-def test_get_fernet_falls_back_to_secret_key(settings):
-    """Test a key derived from SECRET_KEY is used when no key is configured."""
-    settings.TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS = None
-    secret_key = settings.SECRET_KEY
+@pytest.mark.parametrize("keys", [None, "", " , "])
+def test_get_fernet_requires_keys(settings, keys):
+    """Test a configuration error is raised when no key is configured."""
+    settings.TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS = keys
+    with pytest.raises(ImproperlyConfigured, match="must be set"):
+        get_fernet()
+
+
+def test_get_fernet_does_not_depend_on_secret_key(settings):
+    """Test values can still be decrypted once SECRET_KEY has been rotated."""
+    settings.TOKEN_EXCHANGE_IDP_CREDENTIALS_ENCRYPTION_KEYS = Fernet.generate_key().decode()
     token = get_fernet().encrypt(b"foo")
 
-    # Another SECRET_KEY derives another key
     settings.SECRET_KEY = "another-secret-key"
-    get_fernet.cache_clear()
-    with pytest.raises(InvalidToken):
-        get_fernet().decrypt(token)
-
-    # The original SECRET_KEY derives the key the token was encrypted with
-    settings.SECRET_KEY = secret_key
     get_fernet.cache_clear()
     assert get_fernet().decrypt(token) == b"foo"
 
